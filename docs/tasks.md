@@ -5,7 +5,7 @@ record of - this is a working list, not an audit log.
 
 ## Now
 
-- [ ] Run the end-to-end workflow to a passing result.
+- Nothing in progress.
 
 ## Next
 
@@ -16,10 +16,11 @@ record of - this is a working list, not an audit log.
 
 ## Done
 
+- [x] Removed the Azure end-to-end deployment workflow; deployments are now
+      checked by hand (2026-12-26)
 - [x] Fixed Jenkins jobs that did not load or could not reach the site
       registry, and closed gaps in the deployment docs (2026-12-26)
-- [x] Added the owner-run end-to-end deployment workflow ([e2e.md](e2e.md)) and
-      TLS for the MySQL tasks in `php_site_add.yml` and `site_remove.yml`
+- [x] Added TLS for the MySQL tasks in `php_site_add.yml` and `site_remove.yml`
       (2026-12-26)
 - [x] Swapped Azure NetApp Files for Azure Files Premium NFS and
       dropped the preprod/prod split on `main` for a cheaper, faster

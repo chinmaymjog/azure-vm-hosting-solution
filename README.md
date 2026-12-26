@@ -47,7 +47,6 @@ Jenkins jobs on the jumpbox create and manage sites.
 - Project specification: [docs/project-spec.md](docs/project-spec.md)
 - Architecture decisions: [docs/architecture.md](docs/architecture.md)
 - Execution tracker: [docs/tasks.md](docs/tasks.md)
-- End-to-end deployment test: [docs/e2e.md](docs/e2e.md)
 
 ---
 
@@ -137,15 +136,6 @@ curl -i -H "Host: mytestsite.com" \
 
 See [Site management](SITE_MANAGEMENT.md) for the other jobs and for custom
 domains.
-
----
-
-## 🧪 End-to-End Test
-
-The owner-run [Azure end-to-end](.github/workflows/azure-e2e.yml) workflow
-deploys the platform into a disposable Azure environment, adds a PHP site
-through Jenkins, checks it is served, and destroys everything. See
-[docs/e2e.md](docs/e2e.md).
 
 ---
 
