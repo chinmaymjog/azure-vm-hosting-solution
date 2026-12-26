@@ -150,6 +150,8 @@
         login_port: "{{ db_port }}"
         login_user: "{{ db_user }}"
         login_password: "{{ db_pass }}"
+        # Azure MySQL refuses unencrypted connections.
+        ca_cert: /etc/ssl/certs/ca-certificates.crt
         name: "{{ username_from_json }}"
         state: absent
       no_log: true
@@ -169,6 +171,8 @@
         login_port: "{{ db_port }}"
         login_user: "{{ db_user }}"
         login_password: "{{ db_pass }}"
+        # Azure MySQL refuses unencrypted connections.
+        ca_cert: /etc/ssl/certs/ca-certificates.crt
         name: "{{ username_from_json }}"
         state: absent
       no_log: true

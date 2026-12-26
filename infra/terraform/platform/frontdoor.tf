@@ -1,6 +1,6 @@
 resource "azurerm_cdn_frontdoor_profile" "afd" {
   name                = "afd-shared-${var.environment}"
-  resource_group_name = azurerm_resource_group.rg.name
+  resource_group_name = local.rg.name
   sku_name            = var.afd_sku
   tags                = var.tags
 }
@@ -60,7 +60,7 @@ output "frontdoor_url" {
 
 resource "azurerm_cdn_frontdoor_firewall_policy" "waf" {
   name                = "wafshared${var.environment}"
-  resource_group_name = azurerm_resource_group.rg.name
+  resource_group_name = local.rg.name
   sku_name            = var.afd_sku
   enabled             = true
   mode                = "Detection"

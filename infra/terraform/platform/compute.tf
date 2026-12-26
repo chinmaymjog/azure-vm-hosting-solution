@@ -1,7 +1,7 @@
 resource "azurerm_availability_set" "avset" {
   name                         = "avset-web-${var.environment}"
-  location                     = azurerm_resource_group.rg.location
-  resource_group_name          = azurerm_resource_group.rg.name
+  location                     = local.rg.location
+  resource_group_name          = local.rg.name
   platform_fault_domain_count  = 2
   platform_update_domain_count = 2
   managed                      = true
@@ -11,8 +11,8 @@ resource "azurerm_availability_set" "avset" {
 resource "azurerm_network_interface" "nics" {
   count               = var.vm_count
   name                = "nic-web-${count.index + 1}"
-  location            = azurerm_resource_group.rg.location
-  resource_group_name = azurerm_resource_group.rg.name
+  location            = local.rg.location
+  resource_group_name = local.rg.name
   tags                = var.tags
 
   ip_configuration {
@@ -55,8 +55,8 @@ data "azurerm_ssh_public_key" "shared" {
 resource "azurerm_linux_virtual_machine" "vms" {
   count               = var.vm_count
   name                = "webvm-${count.index + 1}"
-  resource_group_name = azurerm_resource_group.rg.name
-  location            = azurerm_resource_group.rg.location
+  resource_group_name = local.rg.name
+  location            = local.rg.location
   size                = var.vm_size
   admin_username      = var.admin_username
   availability_set_id = azurerm_availability_set.avset.id
@@ -95,8 +95,8 @@ resource "azurerm_linux_virtual_machine" "vms" {
 resource "azurerm_managed_disk" "data_disks" {
   count                = var.vm_count
   name                 = "webvm-data-${count.index + 1}"
-  location             = azurerm_resource_group.rg.location
-  resource_group_name  = azurerm_resource_group.rg.name
+  location             = local.rg.location
+  resource_group_name  = local.rg.name
   storage_account_type = "Standard_LRS"
   create_option        = "Empty"
   disk_size_gb         = var.vm_data_disk_size_gb

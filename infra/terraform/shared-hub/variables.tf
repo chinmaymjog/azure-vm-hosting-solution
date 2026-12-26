@@ -4,6 +4,12 @@ variable "project_name" {
   default     = "shrdhosting"
 }
 
+variable "create_resource_group" {
+  description = "Create the Hub resource group. Set to false to deploy into an existing rg-<project_name>-hub."
+  type        = bool
+  default     = true
+}
+
 variable "location" {
   description = "Azure region for the Hub"
   type        = string

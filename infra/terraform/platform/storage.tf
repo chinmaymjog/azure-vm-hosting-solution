@@ -5,8 +5,8 @@ resource "random_id" "website_storage_suffix" {
 
 resource "azurerm_storage_account" "st_website" {
   name                     = "stweb${lower(random_id.website_storage_suffix.hex)}"
-  resource_group_name      = azurerm_resource_group.rg.name
-  location                 = azurerm_resource_group.rg.location
+  resource_group_name      = local.rg.name
+  location                 = local.rg.location
   account_tier             = "Premium"
   account_replication_type = "LRS"
   account_kind             = "FileStorage"

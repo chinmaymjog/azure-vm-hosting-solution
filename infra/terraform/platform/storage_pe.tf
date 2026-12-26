@@ -1,8 +1,8 @@
 # Private Endpoint for the Website Storage (Azure Files NFS)
 resource "azurerm_private_endpoint" "website_pe" {
   name                = "pe-website-${var.environment}"
-  location            = azurerm_resource_group.rg.location
-  resource_group_name = azurerm_resource_group.rg.name
+  location            = local.rg.location
+  resource_group_name = local.rg.name
   subnet_id           = azurerm_subnet.snet_compute.id
 
   private_service_connection {
@@ -22,8 +22,8 @@ resource "azurerm_private_endpoint" "website_pe" {
 # Private Endpoint for the Shared Hub Backup Storage
 resource "azurerm_private_endpoint" "backup_pe" {
   name                = "pe-shared-backups-${var.environment}"
-  location            = azurerm_resource_group.rg.location
-  resource_group_name = azurerm_resource_group.rg.name
+  location            = local.rg.location
+  resource_group_name = local.rg.name
   subnet_id           = azurerm_subnet.snet_compute.id
 
   private_service_connection {
@@ -43,13 +43,13 @@ resource "azurerm_private_endpoint" "backup_pe" {
 # Private DNS Zone for File Storage
 resource "azurerm_private_dns_zone" "storage_dns" {
   name                = "privatelink.file.core.windows.net"
-  resource_group_name = azurerm_resource_group.rg.name
+  resource_group_name = local.rg.name
 }
 
 # Link the Private DNS Zone to the Spoke VNet
 resource "azurerm_private_dns_zone_virtual_network_link" "dns_link" {
   name                  = "link-to-spoke-vnet"
-  resource_group_name   = azurerm_resource_group.rg.name
+  resource_group_name   = local.rg.name
   private_dns_zone_name = azurerm_private_dns_zone.storage_dns.name
   virtual_network_id    = azurerm_virtual_network.vnet.id
 }

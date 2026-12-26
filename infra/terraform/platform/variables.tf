@@ -11,6 +11,12 @@ variable "location" {
   default     = "East US 2"
 }
 
+variable "create_resource_group" {
+  description = "Create the spoke resource group. Set to false to deploy into an existing rg-<project_name>-<environment>."
+  type        = bool
+  default     = true
+}
+
 variable "environment" {
   description = "Environment name"
   type        = string
@@ -72,6 +78,12 @@ variable "admin_username" {
 }
 
 # --- Database Variables ---
+variable "mysql_server_name" {
+  description = "MySQL server name, unique across all of Azure. Defaults to mysql-shared-<environment>."
+  type        = string
+  default     = null
+}
+
 variable "mysql_sku" {
   description = "SKU for MySQL Flexible Server (Burstable: B_Standard_B1ms)"
   type        = string

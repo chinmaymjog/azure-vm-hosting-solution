@@ -1,7 +1,7 @@
 resource "azurerm_network_security_group" "nsg_compute" {
   name                = "nsg-compute-${var.environment}"
-  location            = azurerm_resource_group.rg.location
-  resource_group_name = azurerm_resource_group.rg.name
+  location            = local.rg.location
+  resource_group_name = local.rg.name
   tags                = var.tags
 
   # --- INBOUND RULES ---

@@ -30,7 +30,7 @@ Before opening a Pull Request:
 
 - `terraform fmt -check -recursive` from `infra/terraform/`
 - `terraform init -backend=false && terraform validate` for both `infra/terraform/platform` and `infra/terraform/shared-hub`
-- a manual deploy/destroy cycle against a real subscription when the change touches Terraform resources, since this repo has no automated cloud test environment
+- a deploy/destroy cycle when the change touches Terraform resources: the owner runs the [end-to-end workflow](docs/e2e.md) after merge (it only runs from `main`), or deploy it in your own subscription
 - review the diff for scope and secret safety
 
 ## Documentation Updates
