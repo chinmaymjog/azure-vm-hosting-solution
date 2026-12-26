@@ -1,7 +1,7 @@
 ---
 - name: Database dump for specific site
   hosts: localhost
-  become: true
+  become: false
   vars_files:
     - var_files/web_vars.yml
     - var_files/database_vars.yml
@@ -82,8 +82,6 @@
       ansible.builtin.file:
         path: "{{ BACKUP_PATH }}/{{ web_environment }}"
         state: directory
-        owner: root
-        group: root
         mode: "0750"
       when: site_db_name | default('') != ""
 
@@ -91,7 +89,7 @@
       shell: |
         set -o pipefail
         OUT="{{ BACKUP_PATH }}/{{ web_environment }}/{{ site_db_name }}_{{ ansible_facts['date_time']['date'] }}.sql.gz"
-        if ! mysqldump --single-transaction --opt --skip-lock-tables -h {{ db_host }} -u {{ db_user }} --databases {{ site_db_name }} | gzip > "$OUT"; then
+        if ! mysqldump --ssl-ca=/etc/ssl/certs/ca-certificates.crt --single-transaction --opt --skip-lock-tables -h {{ db_host }} -u {{ db_user }} --databases {{ site_db_name }} | gzip > "$OUT"; then
           rm -f "$OUT"
           exit 1
         fi

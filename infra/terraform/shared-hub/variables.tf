@@ -2,6 +2,12 @@ variable "project_name" {
   description = "The unique project prefix used for naming and state storage"
   type        = string
   default     = "shrdhosting"
+
+  validation {
+    # Key Vault names are limited to 24 characters: kv-<project_name>-<8 hex>.
+    condition     = length(var.project_name) <= 12
+    error_message = "project_name must be 12 characters or fewer."
+  }
 }
 
 variable "create_resource_group" {
@@ -41,7 +47,7 @@ variable "admin_username" {
 variable "jumpbox_size" {
   description = "Size of the Jumpbox"
   type        = string
-  default     = "Standard_B1s"
+  default     = "Standard_B2s"
 }
 
 variable "my_ip" {

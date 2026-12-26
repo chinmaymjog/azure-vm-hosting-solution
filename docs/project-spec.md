@@ -11,12 +11,13 @@ automates all of it with Terraform, Ansible, and a Jenkins portal.
 ## Goals
 
 - Provision a hardened Hub-Spoke Azure network with a single command
-  chain (`make bootstrap`, `make hub-deploy`, `make infra-deploy`).
+  chain (`make setup`, `bootstrap`, `hub-init`, `hub-deploy`, `infra-init`,
+  `infra-deploy`).
 - Scale the web compute fleet by changing `vm_count` and re-applying.
 - Provision new tenant sites in under 2 minutes via the Jenkins portal
   or a direct Ansible CLI run.
 - Retrieve database and SSH secrets dynamically from Azure Key Vault -
-  no static credentials stored on disk or in Git.
+  no credentials in Git.
 
 ## Non-Goals
 
@@ -30,8 +31,8 @@ automates all of it with Terraform, Ansible, and a Jenkins portal.
 
 - The infrastructure can be fully deployed, updated, and destroyed
   using `make` commands.
-- Private endpoints and managed identities fetch secrets from Key
-  Vault with zero static credentials.
+- A managed identity reads secrets from Key Vault; none are written into
+  the repository.
 - A new site is reachable within 2 minutes of running the onboarding
   job.
 

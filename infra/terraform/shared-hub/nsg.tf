@@ -15,18 +15,6 @@ resource "azurerm_network_security_group" "nsg_jumpbox" {
     source_address_prefix      = coalesce(var.my_ip, chomp(data.http.client_ip.response_body))
     destination_address_prefix = "*"
   }
-
-  security_rule {
-    name                       = "AllowWeb8080FromUser"
-    priority                   = 110
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "8080"
-    source_address_prefix      = data.http.client_ip.response_body
-    destination_address_prefix = "*"
-  }
 }
 
 resource "azurerm_subnet_network_security_group_association" "assoc" {

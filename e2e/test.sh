@@ -16,16 +16,6 @@ mapfile -t web_ips < <(terraform -chdir="$SPOKE_DIR" output -json vm_private_ips
 lb_ip="$(tf_out "$SPOKE_DIR" lb_public_ip)"
 frontdoor="$(tf_out "$SPOKE_DIR" frontdoor_url)"
 
-log "Pointing the playbooks at this deployment"
-cat > "$ROOT/infra/ansible/playbooks/var_files/database_vars.yml" <<YAML
-preproduction:
-  db_host: $(tf_out "$SPOKE_DIR" mysql_host)
-  db_port: 3306
-  db_user: dbadmin
-  keyvault_name: $(tf_out "$HUB_DIR" hub_vault_name)
-  keyvault_secret: mysql-admin-password
-YAML
-
 JENKINS_ADMIN_PASSWORD="$(openssl rand -hex 16)"
 echo "::add-mask::$JENKINS_ADMIN_PASSWORD"
 export JENKINS_ADMIN_PASSWORD

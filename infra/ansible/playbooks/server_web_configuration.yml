@@ -63,10 +63,10 @@
 
     - name: Setting GID on DOC_ROOT directory
       ansible.builtin.file:
-        path: DOC_ROOT
+        path: "{{ DOC_ROOT }}"
+        state: directory
         group: web_users
         mode: u=rwx,g=rwx,o=rx,g+s
-        recurse: true
 
     - name: Deploy default Apache index page
       ansible.builtin.copy:

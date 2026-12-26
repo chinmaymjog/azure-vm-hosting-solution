@@ -10,7 +10,8 @@ Set up [azure-e2e-foundation](https://github.com/chinmaymjog/azure-e2e-foundatio
 It creates the `rg-e2e-vm-hub` and `rg-e2e-vm-platform` resource groups, a
 service principal with roles on those two groups only, and this repo's
 `azure-e2e` environment with its four secrets. The client secret expires after
-90 days.
+90 days. Do not run its `github-setup.sh` while an end-to-end run is going: it
+replaces the client secret, and the run then fails to deploy or destroy.
 
 ## Run it
 
@@ -45,6 +46,7 @@ Approve the run under **Actions** > **Azure end-to-end** > **Review deployments*
 | Existing resource groups (`create_resource_group = false`) | The identity cannot create or delete groups |
 | Terraform state on the runner, no `make bootstrap` | The state group is outside the identity's roles |
 | `make hub-deploy` and `make infra-deploy` are not used | `make` strips the hyphen from the project name |
+| `make jenkins-sync` and `make jenkins-up` are used as documented | They need only the Terraform outputs and SSH |
 | NFS shares created through Azure Resource Manager | The storage firewall may not match the runner's IP address |
 | No recovery or purge of soft-deleted Key Vaults | Needs subscription-level access |
 | MySQL server name includes the run ID | The name must be unique across Azure |
@@ -53,7 +55,8 @@ The provider and share settings are in `e2e/*_override.tf`, which
 `e2e/deploy.sh` copies into the Terraform folders.
 
 Not covered: `make setup` and `make bootstrap`, HTTPS custom domains, HTML sites,
-and the other Jenkins jobs (backups, certificates, authentication, site removal).
+the other Jenkins jobs (backups, certificates, authentication, site removal), and
+`make infra-destroy`/`make hub-destroy`.
 
 ## If a run fails
 

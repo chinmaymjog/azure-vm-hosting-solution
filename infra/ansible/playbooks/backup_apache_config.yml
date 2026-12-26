@@ -8,6 +8,14 @@
   tasks:
     # Use Ansible facts for date and hostname instead of shell commands
 
+    # Jenkins (azureuser) writes database dumps under this directory too.
+    - name: Ensure the environment backup directory exists
+      ansible.builtin.file:
+        path: "{{ BACKUP_PATH }}/{{ web_environment }}"
+        state: directory
+        owner: azureuser
+        mode: "0755"
+
     - name: Ensure Apache configuration backup directory exists
       ansible.builtin.file:
         path: "{{ BACKUP_PATH }}/{{ web_environment }}/apache_conf_backup"

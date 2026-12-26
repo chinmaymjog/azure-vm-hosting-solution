@@ -1,7 +1,9 @@
 # 🚀 Deployment Guide
 ## End-to-End Environment Provisioning & Hardening
 
-This guide covers the step-by-step deployment of the hardened architecture, from initial Azure setup to final configuration.
+From an empty subscription to a served site, and back to nothing. Run the commands
+from the repository root. Install the tools listed in the
+[README](README.md#-prerequisites) first.
 
 ---
 
@@ -14,46 +16,45 @@ az login
 az account set --subscription "YOUR_SUBSCRIPTION_ID"
 ```
 
-### 0.2 Project Branding & State Setup
-Choose a project prefix (e.g., `myhosting new`) to brand your Azure resources:
+The `make` targets use the Azure CLI's current subscription. To run `terraform`
+yourself, also export it:
+
 ```bash
-export PROJECT_NAME="myhosting new"
+export ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
 ```
 
-To prevent global naming conflicts on Azure (since Storage Account names must be globally unique) and ensure absolute compatibility with resource naming rules, we automatically sanitize and persist your configuration.
+### 0.2 Project name and state settings
 
-Run the setup command to initialize your configuration:
 ```bash
-make setup
+export PROJECT_NAME="my hosting" && make setup
 ```
-This will automatically:
-1. Strip all non-alphanumeric characters and spaces from your project name (e.g., `myhosting new` becomes `myhostingnew`).
-2. Generate a unique backend storage account name (e.g., `stmyhostingnew1a2b3c`).
-3. Save both the cleaned `PROJECT_NAME` and `TF_STATE_STORAGE` to your local `.env` file.
 
-The `Makefile` and Terraform will automatically load these variables from `.env` in all future runs, ensuring you never have to export `PROJECT_NAME` again!
+This writes `.env` with:
 
----
+* `PROJECT_NAME`: lowercase letters and digits only, at most 12 (`myhosting`).
+* `TF_STATE_RG` and `TF_STATE_STORAGE`: where Terraform state is kept.
+* `MYSQL_SERVER_NAME`: MySQL server names must be unique across Azure.
 
-### 0.3 Customizing Your Deployment Blueprint
-Before running any Terraform deployment steps, customize the infrastructure scale, network bounds, and database by editing [infra/terraform/platform/environments/main.tfvars](infra/terraform/platform/environments/main.tfvars) (cost-optimized defaults).
+`make` reads `.env` on every run. If you set this project up before
+`MYSQL_SERVER_NAME` existed, do not add it: changing the name replaces the server
+and its data.
 
-Key parameters you can tune in this file before deployment:
-* `my_ip`: Optional. Defaults to the public IP of the machine running Terraform; set it to a fixed office or home IP range (e.g. `198.51.100.42/32`) if you SSH from elsewhere. Wildcards (`*`, `0.0.0.0/0`) are rejected.
-* `vnet_address_space`: Set the Spoke VNet subnet prefix to avoid overlaps with your corporate or existing cloud networks.
-* `vm_count` & `vm_size`: Sizing and quantity of compute web VM nodes.
-* `mysql_sku` & `mysql_storage_gb`: Performance tier and storage size for the MySQL database.
-* `website_storage_gb`: Size of the shared website NFS share (Premium file shares have a 100 GB minimum).
+### 0.3 Size and network settings
 
-> [!TIP]
-> Need higher-throughput storage (Azure NetApp Files) or a preprod/prod split for staged rollouts? See the [`advanced` branch](https://github.com/chinmaymjog/azure-vm-hosting-solution/tree/advanced) - same platform, both of those included.
+Edit [main.tfvars](infra/terraform/platform/environments/main.tfvars) for the
+spoke: `location`, `vm_count`, `vm_size`, disk sizes, `mysql_sku`,
+`mysql_storage_gb`, `website_storage_gb` (at least 100) and
+`vnet_address_space`.
 
----
+The hub has its own variables, set through the environment:
 
-### 0.4 Zero-Trust Preparation
-You no longer need to generate SSH keys manually. The platform now automatically generates a secure key pair and vaults it in Azure during the Hub deployment.
+| Variable | Default | Use |
+| --- | --- | --- |
+| `TF_VAR_location` | `East US 2` | Hub region (keep it equal to `location` in `main.tfvars`) |
+| `TF_VAR_my_ip` | This machine's public IP | Address or CIDR allowed to SSH to the jumpbox; wildcards are rejected |
+| `TF_VAR_jumpbox_size` | `Standard_B2s` | Jumpbox VM size |
 
----
+The SSH key pair is generated during the hub deployment and stored in Key Vault.
 
 ---
 
@@ -69,174 +70,206 @@ This will securely execute the Azure CLI commands in the background using your u
 
 ## 🏗️ Step 2: Infrastructure Deployment (Terraform)
 
-### 2.1 Shared Management & Backup Hub
-The Hub contains the Jumpbox, the management network, and the Shared Backup Share. It persists across environment cycles.
+### 2.1 Shared management and backup hub
 
-1. **Initialize and link to your state storage:**
+The hub holds the jumpbox, the management network, Key Vault and the backup
+share.
+
 ```bash
 make hub-init
-```
-
-2. **Deploy the Shared Hub:**
-This step creates your management network, the Ansible Jumpbox, your backup storage, and **generates your secure SSH keys**.
-
-```bash
 make hub-deploy
 ```
 
-**⚠️ IMPORTANT: Download your Private Key**
-After the hub is deployed, you must download the generated private key from the Key Vault to access your VMs:
+Download the private key from Key Vault:
+
 ```bash
-# Replace <VAULT_NAME> with the one shown in your hub-deploy output (e.g. kv-shrdhosting-...)
-az keyvault secret download --name ssh-private-key --vault-name <VAULT_NAME> --file ssh-key
+az keyvault secret download --name ssh-private-key --file ssh-key \
+  --vault-name "$(terraform -chdir=infra/terraform/shared-hub output -raw hub_vault_name)"
 chmod 600 ssh-key
 ```
-*Note: The output will provide the `ssh_command_jumpbox`.*
 
-### 2.2 Platform Spoke
-Deploy the Spoke network, load balancer, MySQL database, and website storage:
+### 2.2 Platform spoke
+
+The spoke holds the Front Door, load balancer, web VMs, MySQL and website share.
+
 ```bash
-# Initialize the platform layer
 make infra-init
-
-# Deploy
 make infra-deploy
 ```
 
-Scaling later is a matter of editing `main.tfvars` (`vm_count`, `vm_size`, `mysql_sku`, ...) and re-running `make infra-deploy`. For a general-purpose SKU fleet, longer MySQL backup retention, and Azure NetApp Files, see the `advanced` branch instead of hand-tuning `main`.
+---
+
+## ⏳ 3. Wait for provisioning
+
+Each VM configures itself on first boot, which continues after Terraform
+finishes. Get the jumpbox address and check it:
+
+```bash
+JUMPBOX=$(terraform -chdir=infra/terraform/shared-hub output -raw ssh_command_jumpbox | awk -F@ '{print $NF}')
+ssh -i ssh-key azureuser@"$JUMPBOX" 'cloud-init status --wait; tail -n 3 /var/log/provisioner.log'
+```
+
+The log must end with `Jumpbox Hardening and Backup Mount Complete.` Web VMs are
+reached through the jumpbox, and end with `Web Server Provisioning Complete.`:
+
+```bash
+for ip in $(terraform -chdir=infra/terraform/platform output -json vm_private_ips | jq -r '.[]'); do
+  ssh -i ssh-key -o ProxyCommand="ssh -i ssh-key -W %h:%p azureuser@$JUMPBOX" azureuser@"$ip" \
+    'cloud-init status --wait; tail -n 3 /var/log/provisioner.log'
+done
+```
 
 ---
 
-## 🚀 Phase 3: Jenkins Automation & Platform Configuration
-Now that the "Hardware" is ready, we use a containerized Jenkins Management Portal to drive our Ansible configurations securely.
+## 🚀 4. Jenkins and first site
 
-### 3.1 Sync & Spin Up Jenkins
-1. **Sync Automation Stack**: Push your Jenkins configuration and Ansible playbooks to the Jumpbox. This automatically generates a dynamic inventory of your deployed web VMs.
-    ```bash
-    make jenkins-sync
-    ```
-2. **Spin Up Jenkins**: Securely pass your private SSH key in-memory and start the Jenkins portal on the Jumpbox.
-    ```bash
-    make jenkins-up
-    ```
+### 4.1 Sync and start Jenkins
 
-### 3.2 Access the Hosting Management Portal
-To securely access the Jenkins portal without exposing port 8080 to the public internet, use SSH Port Forwarding:
+`make jenkins-sync` writes the Ansible inventory (`infra/ansible/hosts`) and
+`database_vars.yml` from the Terraform outputs, then copies `infra/` to the
+jumpbox. `make jenkins-up` builds and starts Jenkins there with your admin
+password and the SSH key.
+
 ```bash
-# Get the Jumpbox IP from terraform output in the shared-hub directory
+export JENKINS_ADMIN_PASSWORD="$(openssl rand -hex 16)" && echo "$JENKINS_ADMIN_PASSWORD" && make jenkins-sync && make jenkins-up
+```
+
+Store the password; you log in with it. The first build takes several minutes.
+
+### 4.2 Open the portal
+
+Jenkins listens only on the jumpbox itself, so use an SSH tunnel:
+
+```bash
 ssh -L 8080:localhost:8080 -i ./ssh-key azureuser@<JUMPBOX_IP>
 ```
-1. Open your browser and navigate to `http://localhost:8080`
-2. **Username:** `admin`
-3. **Password:** Value of your local `JENKINS_ADMIN_PASSWORD` environment variable.
 
-### 3.3 Configure & Onboard Sites via UI
-You no longer need to run raw Ansible commands! Inside Jenkins:
-- In **Administrative_Tools**, run **configure_web_server** (tick `Confirmation`) to set up Apache on the web VMs.
-- In **Administrative_Tools**, run **php_install** with a version such as `php8.3`.
-- In **Hosting_Management_Portal**, run **site_add** to provision the database, user, virtual host and website directories.
+Open `http://localhost:8080` and log in as `admin`.
 
-### 3.4 Deploy Your Code
-Once onboarded, deploy your code directly to the shared website volume:
+### 4.3 Configure the web VMs and add a site
+
+1. **Administrative_Tools** > **configure_web_server**, with `Confirmation`
+   ticked: Apache and shared settings.
+2. **Administrative_Tools** > **php_install** with a version such as `php8.3`.
+3. **Hosting_Management_Portal** > **site_add** with the domain, type and PHP
+   version. The build log shows the site user and database password.
+
+### 4.4 Deploy your code
+
+The document root is `/websites/<site_user>/web` on the shared share, so copying
+to one web VM is enough. The **site_list** job shows `site_user`.
+
 ```bash
-# Example: Deploying a static/PHP app
-scp -i ./ssh-key -r ./my-code/* azureuser@<VM_IP>:/websites/<SITE_NAME>/public/
+tar -C ./my-code -cz . | ssh -i ssh-key \
+  -o ProxyCommand="ssh -i ssh-key -W %h:%p azureuser@<JUMPBOX_IP>" azureuser@<VM_IP> \
+  'sudo tar -C /websites/<site_user>/web -xz --no-same-owner && sudo chown -R <site_user>:web_users /websites/<site_user>/web'
 ```
 
-### 3.5 Test Your Site
-Since we haven't configured public DNS yet, you can test your site by adding an entry to your local machine's hosts file:
-1. **Get the Load Balancer Public IP**.
-2. **Add to `/etc/hosts` (macOS/Linux)**:
-    ```bash
-    <PUBLIC_IP>  mysite.local
-    ```
-3. **Visit**: `http://mysite.local` in your browser.
+An `index.php` takes precedence over the welcome `index.html`.
+
+### 4.5 Test the site
+
+The load balancer accepts direct requests only from the address that ran
+Terraform. See [Site management](SITE_MANAGEMENT.md#-3-verification) for testing
+and custom domains.
 
 ---
 
-## ⚙️ Environment Configuration & Dynamic Inventory
+## 📈 Changing the deployment
 
-The automation plane separates dynamic, high-churn network data from stable, static infrastructure registries.
+Edit `main.tfvars`, then run `make infra-deploy` again. Read the plan first: run
+`terraform plan` with the same variables to see what gets replaced. Changing
+`vm_size` restarts VMs.
 
-### 📡 Dynamic Inventory (`hosts`)
-* **Purpose:** Maps Ansible hosts to target VM private IPs.
-* **Operational Cycle:** **Dynamic & High-Churn**. VM IPs can shift during autoscaling, resizing, or spoke updates.
-* **How it is populated:** Handled entirely by the platform automation. Running `make jenkins-sync` automatically queries the spoke state via Terraform (`terraform output -json vm_private_ips`), groups the results under `[preproduction]`, and dynamically compiles `infra/ansible/hosts`.
+After raising `vm_count`, run `make jenkins-sync`, then **configure_web_server**
+and **php_install**. Existing sites are **not** copied to new VMs: their Apache
+and PHP-FPM settings exist only on the VMs that were present when the site was
+added.
 
-### 📂 Database Configuration Map (`database_vars.yml`)
-* **Purpose:** Maps playbooks to target database nodes, administrative users, and Azure Key Vault secrets.
-* **Operational Cycle:** **Static & Stable**. The SQL servers and Key Vault are persistent, stable architectural backbones.
-* **How it is populated:**
-  1. **Deploy Hub:** Run `make hub-deploy`, which outputs the globally unique Key Vault name (e.g., `kv-myhostingnew-5e12c6a8`).
-  2. **Deploy Spoke:** Run `make infra-deploy`, which deploys the MySQL server and outputs its stable FQDN.
-  3. **Bootstrap Mapping:** Copy these stable FQDNs and the Key Vault name into `infra/ansible/playbooks/var_files/database_vars.yml` once during the initial bootstrapping of your environment.
-  4. **Zero-Trust Security:** Absolutely no passwords or secrets are written here. Playbooks dynamically query Key Vault at runtime using the host's System-Assigned Managed Identity.
+`make jenkins-up` does not update jobs that already exist in the Jenkins volume.
+To load changed job definitions, remove the volume first (this deletes build
+history):
+
+```bash
+ssh -i ssh-key azureuser@<JUMPBOX_IP> 'cd ~/infra/jenkins && docker compose down -v'
+make jenkins-sync && make jenkins-up
+```
 
 ---
 
-## 💾 Storage Layout & NFS Architecture
+## 🧹 Teardown
 
-The hosting platform implements a storage layout built on segregated NFS volumes to cleanly separate application code execution from platform management state and backup archives.
+This deletes the sites, databases and backups. Copy what you need first. Run from
+the machine that deployed, or re-apply first if its public IP changed.
+
+```bash
+make infra-destroy
+make hub-destroy
+```
+
+The state storage remains. Delete it when both destroys have succeeded:
+
+```bash
+. ./.env && az group delete --name "$TF_STATE_RG"
+```
+
+---
+
+## ⚙️ Generated configuration
+
+`make jenkins-sync` rewrites both files from the Terraform outputs; do not edit
+them by hand.
+
+* `infra/ansible/hosts`: web VM private IPs under `[preproduction]`, the single
+  environment on `main`.
+* `infra/ansible/playbooks/var_files/database_vars.yml`: MySQL host and Key Vault
+  name. The playbooks read the password from Key Vault at run time, using the
+  jumpbox's user-assigned managed identity.
+
+---
+
+## 💾 Storage Layout
 
 ```mermaid
 graph TD
     subgraph Hub ["Shared Management Hub (Backups NFS)"]
         NFS_Backups["/backups<br>(Premium Azure Files NFS)"]
-        NFS_Backups --> Sites["/backups/sites<br>(JSON Site Metadata Registry)"]
-        NFS_Backups --> Certs["/backups/csr-certs<br>(SSL/TLS CSRs & Certs)"]
-        NFS_Backups --> Backups["/backups/shrdhosting<br>(SQL & Config Archives)"]
+        NFS_Backups --> Sites["/backups/sites<br>(JSON site records)"]
+        NFS_Backups --> Certs["/backups/csr-certs<br>(CSRs, keys, certificates)"]
+        NFS_Backups --> Backups["/backups/shrdhosting<br>(SQL and config archives)"]
     end
 
-    subgraph Spokes ["Platform Spoke (App Execution)"]
+    subgraph Spokes ["Platform Spoke"]
         NFS_Websites["/websites<br>(Azure Files Premium NFS)"]
-        Local_LVM["/data<br>(Local LVM XFS)"]
-        
-        NFS_Websites --> AppCode["/websites/{site_user}/web<br>(Shared App Files)"]
-        Local_LVM --> Logs["/data/logs<br>(Local low-latency VM logs)"]
+        NFS_Websites --> AppCode["/websites/{site_user}<br>(web, logs, sessions)"]
+        Local_LVM["/data<br>(local LVM XFS disk)"]
     end
-    
-    Jumpbox["Ansible Jumpbox"] -->|Mounts| NFS_Backups
-    WebVMs["Web Scale VMs"] -->|Mounts| NFS_Backups
+
+    Jumpbox["Jumpbox and Jenkins"] -->|Mounts| NFS_Backups
+    WebVMs["Web VMs"] -->|Mounts| NFS_Backups
     WebVMs -->|Mounts| NFS_Websites
 ```
 
-### 1. `/websites` — Azure Files Premium NFS
-* **Role:** Shared application execution workspace.
-* **Technology:** A dedicated Azure Files Premium storage account/share mounted via NFSv4.1. (The `advanced` branch swaps this for Azure NetApp Files, for sub-millisecond latency at higher cost.)
-* **Usage:** Hosts active application document roots (`/websites/{{ site_user }}/web`) and dynamic server logs.
-* **Security:** Secured using dynamic POSIX permissions (`owner: site_user`, `group: web_users`) and a private endpoint restricted to the platform spoke's compute subnet.
+* `/websites`: shared document roots, per-site logs and PHP sessions, reached
+  through a private endpoint in the spoke.
+* `/backups`: site records, certificates, and backups under
+  `/backups/shrdhosting/preproduction/`.
+* `/data`: an empty local volume on each web VM for your own use.
 
-### 2. `/backups` — Premium Azure Files NFS
-* **Role:** Hardened, centralized management registry and backup vault.
-* **Technology:** Premium Azure Files NFS v4.1 share hosted globally inside the Shared Management Hub.
-* **Security:** Strictly isolated by an Azure Storage Firewall and private network endpoints, accessible only to authorized compute instances and the Ansible Jumpbox.
-* **Structure:**
-  * `/backups/sites/`: The decentralized JSON metadata registry. Every site creation (`php_site_add.yml` / `html_site_add.yml`) writes a persistent `<domain>.json` record here. All operations query this directory to discover site owners, PHP versions, database users, and HTTP authentication properties, completely deprecating legacy VM-level text indexes.
-  * `/backups/csr-certs/`: Stores public/private certificate signing requests (CSRs) and issued certificates.
-  * `/backups/shrdhosting/main/`: Backups for the deployed environment, holding database dumps (`database_backup/`) and configuration archives (`apache_conf_backup/`, `site_config_backup/`).
+## 🔐 Secrets and access
 
-### 3. `/data` — Local LVM Storage
-* **Role:** VM-local execution layer.
-* **Technology:** High-speed local SSD managed through Logical Volume Manager (LVM) and formatted with XFS.
-* **Usage:** Dedicated to local caching, low-latency system-level logging, and dynamic runtime temp files, ensuring no local VM disk holds persistent platform state.
-
-## 🔐 Secret Management & Access
-The platform uses **Azure Key Vault** to manage all sensitive information.
-- **Passwords**: Generated randomly during `make hub-deploy`.
-- **SSH Keys**: The private key is generated by Terraform and stored in the Vault. For operator access, download it locally as `ssh-key` and keep it out of source control.
-- **Retrieval**: To log in, you must download the private key from your Vault:
-    ```bash
-    # Get your Vault Name from the hub-deploy output
-    az keyvault secret download --name ssh-private-key --vault-name <VAULT_NAME> --file ssh-key-new
-    chmod 600 ssh-key-new
-    ```
-- **Access**: Only authorized users and service principals can read secrets. You can view the generated DB password in the Azure Portal under the `kv-shrdhosting-...` resource.
-
-> [!IMPORTANT]
-> **Vault Firewall**: The Key Vault is hardened with a network firewall. Your current public IP is automatically whitelisted during `make hub-deploy`. If your IP changes, you will need to re-run the command to regain access.
+* The MySQL admin password and SSH private key are generated by Terraform and
+  stored in Key Vault. **Both are also in the Terraform state**, so restrict
+  access to the state storage account.
+* Each PHP site's database password is in `/websites/<site_user>/.env`.
+* Key Vault, storage accounts and the jumpbox allow the public IP of the machine
+  that last ran Terraform. If your IP changes, run `make hub-deploy` and
+  `make infra-deploy` again.
 
 ## 🛡️ Verification Checklist
-- [ ] **Connectivity**: Access site via `frontdoor_url`.
-- [ ] **Secrets**: Verify the Database was created using the secret from Key Vault.
-- [ ] **Hardening**: Check `/var/log/provisioner.log` on any VM.
-- [ ] **Storage**: Verify `/backups` mount on Jumpbox and Web VMs.
+
+- [ ] The default page loads at `https://` + the `frontdoor_url` output (a new
+  endpoint can take up to 30 minutes).
+- [ ] A new site answers through the load balancer.
+- [ ] `/var/log/provisioner.log` on each VM ends with a "Complete" line.
+- [ ] `/backups` is mounted on the jumpbox and web VMs.
