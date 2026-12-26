@@ -23,11 +23,6 @@ the diagram in `README.md`.
    run), which write Apache/PHP-FPM vhosts and a JSON site record to
    the shared `/backups/sites` registry.
 
-## Testing
-
-The owner-run [end-to-end workflow](e2e.md) deploys, tests and destroys the
-platform in a disposable environment.
-
 ## Key Decisions
 
 - **Decision:** Website storage uses Azure Files Premium NFS instead
