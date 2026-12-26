@@ -1,8 +1,26 @@
 # Shared Management Hub
 resource "azurerm_resource_group" "hub_rg" {
+  count    = var.create_resource_group ? 1 : 0
   name     = "rg-${var.project_name}-hub"
   location = var.location
   tags     = var.tags
+}
+
+# Used when the group already exists (create_resource_group = false), for
+# identities whose roles are scoped to the group.
+data "azurerm_resource_group" "hub_rg" {
+  count = var.create_resource_group ? 0 : 1
+  name  = "rg-${var.project_name}-hub"
+}
+
+locals {
+  hub_rg = one(concat(azurerm_resource_group.hub_rg[*], data.azurerm_resource_group.hub_rg[*]))
+}
+
+# Keeps deployments made before the count was added from being replaced.
+moved {
+  from = azurerm_resource_group.hub_rg
+  to   = azurerm_resource_group.hub_rg[0]
 }
 
 data "azurerm_client_config" "current" {}
@@ -10,14 +28,14 @@ data "azurerm_client_config" "current" {}
 resource "azurerm_virtual_network" "hub_vnet" {
   name                = "vnet-${var.project_name}-hub"
   address_space       = var.hub_address_space
-  location            = azurerm_resource_group.hub_rg.location
-  resource_group_name = azurerm_resource_group.hub_rg.name
+  location            = local.hub_rg.location
+  resource_group_name = local.hub_rg.name
   tags                = var.tags
 }
 
 resource "azurerm_subnet" "snet_hub_mgmt" {
   name                 = "snet-mgmt"
-  resource_group_name  = azurerm_resource_group.hub_rg.name
+  resource_group_name  = local.hub_rg.name
   virtual_network_name = azurerm_virtual_network.hub_vnet.name
   address_prefixes     = [cidrsubnet(var.hub_address_space[0], 8, 1)]
   service_endpoints    = ["Microsoft.Storage", "Microsoft.KeyVault"]
@@ -26,8 +44,8 @@ resource "azurerm_subnet" "snet_hub_mgmt" {
 # --- 🔐 Shared Key Vault ---
 resource "azurerm_key_vault" "hub_vault" {
   name                            = "kv-${var.project_name}-${lower(random_id.storage_suffix.hex)}"
-  location                        = azurerm_resource_group.hub_rg.location
-  resource_group_name             = azurerm_resource_group.hub_rg.name
+  location                        = local.hub_rg.location
+  resource_group_name             = local.hub_rg.name
   enabled_for_disk_encryption     = true
   enabled_for_deployment          = true
   enabled_for_template_deployment = true
@@ -109,8 +127,8 @@ resource "azurerm_key_vault_secret" "ssh_private_key" {
 # Register Public Key as a Managed Azure Resource
 resource "azurerm_ssh_public_key" "shared_key" {
   name                = "ssh-key-${var.project_name}-shared"
-  resource_group_name = azurerm_resource_group.hub_rg.name
-  location            = azurerm_resource_group.hub_rg.location
+  resource_group_name = local.hub_rg.name
+  location            = local.hub_rg.location
   public_key          = tls_private_key.global_key.public_key_openssh
 
   tags = merge(var.tags, {
@@ -130,8 +148,8 @@ data "http" "client_ip" {
 
 resource "azurerm_storage_account" "st_backups" {
   name                     = "stbackup${lower(random_id.storage_suffix.hex)}"
-  resource_group_name      = azurerm_resource_group.hub_rg.name
-  location                 = azurerm_resource_group.hub_rg.location
+  resource_group_name      = local.hub_rg.name
+  location                 = local.hub_rg.location
   account_tier             = "Premium"
   account_replication_type = "LRS"
   account_kind             = "FileStorage"
@@ -162,8 +180,8 @@ resource "azurerm_storage_share" "nfs_backups" {
 # Jumpbox Public IP
 resource "azurerm_public_ip" "jumpbox_pip" {
   name                = "pip-jumpbox-shared"
-  location            = azurerm_resource_group.hub_rg.location
-  resource_group_name = azurerm_resource_group.hub_rg.name
+  location            = local.hub_rg.location
+  resource_group_name = local.hub_rg.name
   allocation_method   = "Static"
   sku                 = "Standard"
   tags                = var.tags
@@ -172,8 +190,8 @@ resource "azurerm_public_ip" "jumpbox_pip" {
 # Jumpbox NIC
 resource "azurerm_network_interface" "jumpbox_nic" {
   name                = "nic-jumpbox-shared"
-  location            = azurerm_resource_group.hub_rg.location
-  resource_group_name = azurerm_resource_group.hub_rg.name
+  location            = local.hub_rg.location
+  resource_group_name = local.hub_rg.name
   tags                = var.tags
 
   ip_configuration {
@@ -187,14 +205,14 @@ resource "azurerm_network_interface" "jumpbox_nic" {
 # Jumpbox VM
 resource "azurerm_user_assigned_identity" "jumpbox_id" {
   name                = "id-${var.project_name}-jumpbox"
-  location            = azurerm_resource_group.hub_rg.location
-  resource_group_name = azurerm_resource_group.hub_rg.name
+  location            = local.hub_rg.location
+  resource_group_name = local.hub_rg.name
 }
 
 resource "azurerm_linux_virtual_machine" "jumpbox" {
   name                = "vm-${var.project_name}-jumpbox"
-  resource_group_name = azurerm_resource_group.hub_rg.name
-  location            = azurerm_resource_group.hub_rg.location
+  resource_group_name = local.hub_rg.name
+  location            = local.hub_rg.location
   size                = "Standard_B2s"
   admin_username      = var.admin_username
   network_interface_ids = [

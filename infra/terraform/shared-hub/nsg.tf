@@ -1,7 +1,7 @@
 resource "azurerm_network_security_group" "nsg_jumpbox" {
   name                = "nsg-jumpbox-shared"
-  location            = azurerm_resource_group.hub_rg.location
-  resource_group_name = azurerm_resource_group.hub_rg.name
+  location            = local.hub_rg.location
+  resource_group_name = local.hub_rg.name
   tags                = var.tags
 
   security_rule {

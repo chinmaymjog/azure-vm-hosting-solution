@@ -46,6 +46,7 @@ This lab provides an automated, VM-based hosting environment built with a platfo
 - Project specification: [docs/project-spec.md](docs/project-spec.md)
 - Architecture decisions: [docs/architecture.md](docs/architecture.md)
 - Execution tracker: [docs/tasks.md](docs/tasks.md)
+- End-to-end deployment test: [docs/e2e.md](docs/e2e.md)
 
 ---
 
@@ -203,6 +204,15 @@ Apply the changes:
 ```bash
 cd infra/terraform/platform && terraform apply -var-file="environments/main.tfvars" -auto-approve
 ```
+
+---
+
+## 🧪 End-to-End Test
+
+The owner-run [Azure end-to-end](.github/workflows/azure-e2e.yml) workflow
+deploys the platform into a disposable Azure environment, adds a PHP site
+through Jenkins, checks it is served, and destroys everything. See
+[docs/e2e.md](docs/e2e.md).
 
 ---
 

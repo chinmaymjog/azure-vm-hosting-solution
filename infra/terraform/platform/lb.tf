@@ -1,7 +1,7 @@
 resource "azurerm_public_ip" "lb_pip" {
   name                = "pip-lb-${var.environment}"
-  location            = azurerm_resource_group.rg.location
-  resource_group_name = azurerm_resource_group.rg.name
+  location            = local.rg.location
+  resource_group_name = local.rg.name
   allocation_method   = "Static"
   sku                 = "Standard"
   tags                = var.tags
@@ -9,8 +9,8 @@ resource "azurerm_public_ip" "lb_pip" {
 
 resource "azurerm_lb" "lb" {
   name                = "lb-shared-${var.environment}"
-  location            = azurerm_resource_group.rg.location
-  resource_group_name = azurerm_resource_group.rg.name
+  location            = local.rg.location
+  resource_group_name = local.rg.name
   sku                 = "Standard"
   tags                = var.tags
 

@@ -132,9 +132,9 @@ ssh -L 8080:localhost:8080 -i ./ssh-key azureuser@<JUMPBOX_IP>
 
 ### 3.3 Configure & Onboard Sites via UI
 You no longer need to run raw Ansible commands! Inside Jenkins:
-- Navigate to the **Hosting Management Portal** folder.
-- Run the **Setup Web Stack** job to install Apache and PHP across your environments using the dynamic dropdowns.
-- Run the **Onboard Site** job to automatically provision databases, users, VHosts, and website directories via a simple UI!
+- In **Administrative_Tools**, run **configure_web_server** (tick `Confirmation`) to set up Apache on the web VMs.
+- In **Administrative_Tools**, run **php_install** with a version such as `php8.3`.
+- In **Hosting_Management_Portal**, run **site_add** to provision the database, user, virtual host and website directories.
 
 ### 3.4 Deploy Your Code
 Once onboarded, deploy your code directly to the shared website volume:

@@ -118,7 +118,7 @@ jenkins-sync:
 	echo "" >> infra/ansible/hosts
 	@echo "[all:vars]\nansible_user=azureuser" >> infra/ansible/hosts
 	@echo "📡 Syncing Automation Stack to Jumpbox..."
-	@rsync -avz -e "ssh -o StrictHostKeyChecking=no -i ./ssh-key" --exclude=".DS_Store" ./infra/ azureuser@$$(cd infra/terraform/shared-hub && terraform output -raw ssh_command_jumpbox | awk '{print $$NF}' | cut -d@ -f2):~/infra/
+	@rsync -avz -e "ssh -o StrictHostKeyChecking=no -i ./ssh-key" --exclude=".DS_Store" --exclude=".terraform" --exclude="*.tfstate*" ./infra/ azureuser@$$(cd infra/terraform/shared-hub && terraform output -raw ssh_command_jumpbox | awk '{print $$NF}' | cut -d@ -f2):~/infra/
 
 # Spin up Jenkins on the Jumpbox with Secure Credential Injection
 jenkins-up:

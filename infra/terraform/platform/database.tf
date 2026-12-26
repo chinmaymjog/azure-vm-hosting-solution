@@ -1,12 +1,12 @@
 resource "azurerm_private_dns_zone" "mysql_dns" {
   name                = "mysql-${var.environment}.mysql.database.azure.com"
-  resource_group_name = azurerm_resource_group.rg.name
+  resource_group_name = local.rg.name
   tags                = var.tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "mysql_dns_link" {
   name                  = "mysql-dns-link"
-  resource_group_name   = azurerm_resource_group.rg.name
+  resource_group_name   = local.rg.name
   private_dns_zone_name = azurerm_private_dns_zone.mysql_dns.name
   virtual_network_id    = azurerm_virtual_network.vnet.id
 }
@@ -19,7 +19,7 @@ data "azurerm_virtual_network" "hub_vnet" {
 
 resource "azurerm_private_dns_zone_virtual_network_link" "mysql_dns_hub_link" {
   name                  = "mysql-dns-hub-link"
-  resource_group_name   = azurerm_resource_group.rg.name
+  resource_group_name   = local.rg.name
   private_dns_zone_name = azurerm_private_dns_zone.mysql_dns.name
   virtual_network_id    = data.azurerm_virtual_network.hub_vnet.id
 }
@@ -45,9 +45,9 @@ data "azurerm_key_vault_secret" "db_password" {
 }
 
 resource "azurerm_mysql_flexible_server" "mysql" {
-  name                   = "mysql-shared-${var.environment}"
-  resource_group_name    = azurerm_resource_group.rg.name
-  location               = azurerm_resource_group.rg.location
+  name                   = coalesce(var.mysql_server_name, "mysql-shared-${var.environment}")
+  resource_group_name    = local.rg.name
+  location               = local.rg.location
   administrator_login    = "dbadmin"
   administrator_password = data.azurerm_key_vault_secret.db_password.value
   sku_name               = var.mysql_sku
@@ -66,7 +66,7 @@ resource "azurerm_mysql_flexible_server" "mysql" {
 
 resource "azurerm_mysql_flexible_database" "db" {
   name                = "websites_db"
-  resource_group_name = azurerm_resource_group.rg.name
+  resource_group_name = local.rg.name
   server_name         = azurerm_mysql_flexible_server.mysql.name
   charset             = "utf8mb4"
   collation           = "utf8mb4_unicode_ci"

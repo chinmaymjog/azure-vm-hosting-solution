@@ -15,6 +15,9 @@ record of - this is a working list, not an audit log.
 
 ## Done
 
+- [x] Added the owner-run end-to-end deployment workflow ([e2e.md](e2e.md)) and
+      TLS for the MySQL tasks in `php_site_add.yml` and `site_remove.yml`
+      (2026-12-26)
 - [x] Swapped Azure NetApp Files for Azure Files Premium NFS and
       dropped the preprod/prod split on `main` for a cheaper, faster
       first deploy - full setup stays on `advanced` (2026-09-15)
