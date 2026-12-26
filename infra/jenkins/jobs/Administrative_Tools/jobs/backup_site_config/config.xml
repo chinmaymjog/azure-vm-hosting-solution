@@ -20,8 +20,7 @@
   <concurrentBuild>false</concurrentBuild>
   <builders>
     <hudson.tasks.Shell>
-      <command>ansible-playbook -u &quot;$ANSIBLE_USER&quot; --private-key &quot;$ANSIBLE_PVT_KEY&quot; --extra-vars &quot;web_environment=preproduction&quot; /etc/ansible/playbooks/backup_site_config.yml
-ansible-playbook -u &quot;$ANSIBLE_USER&quot; --private-key &quot;$ANSIBLE_PVT_KEY&quot; --extra-vars &quot;web_environment=production&quot; /etc/ansible/playbooks/backup_site_config.yml</command>
+      <command>ansible-playbook -u &quot;$ANSIBLE_USER&quot; --private-key &quot;$ANSIBLE_PVT_KEY&quot; --extra-vars &quot;web_environment=preproduction&quot; /etc/ansible/playbooks/backup_site_config.yml</command>
       <configuredLocalRules/>
     </hudson.tasks.Shell>
   </builders>

@@ -66,6 +66,17 @@ resource "azurerm_linux_virtual_machine" "vms" {
     azurerm_network_interface.nics[count.index].id,
   ]
 
+  # The provisioning script mounts both NFS shares over their private endpoints
+  # and downloads packages through the load balancer's outbound rule.
+  depends_on = [
+    azurerm_storage_share.nfs_website,
+    azurerm_private_endpoint.website_pe,
+    azurerm_private_endpoint.backup_pe,
+    azurerm_private_dns_zone_virtual_network_link.dns_link,
+    azurerm_network_interface_backend_address_pool_association.assoc,
+    azurerm_lb_rule.rule,
+  ]
+
   admin_ssh_key {
     username   = var.admin_username
     public_key = data.azurerm_ssh_public_key.shared.public_key

@@ -5,8 +5,6 @@ In a world obsessed with Kubernetes and serverless, the humble Virtual Machine o
 
 I built the **Azure VM-Based Hosting Solution** to show that you don't need a complex container orchestrator to achieve production-grade automation and security.
 
-![VM Hosting Architecture](https://raw.githubusercontent.com/chinmaymjog/azure-vm-hosting-solution/main/docs/assets/architecture.png)
-
 ## The Case for VMs
 Kubernetes is a powerful tool, but it comes with a significant "cognitive tax." For a standard web stack (like WordPress or a simple Node.js app), a VM-based approach offers several advantages:
 1. **Cost Predictability**: No complex scaling math or hidden ingress costs.

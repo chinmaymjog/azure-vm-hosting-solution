@@ -20,7 +20,7 @@
 import groovy.json.JsonSlurper
 def folder = new File(&quot;/backups/sites&quot;)
 if (folder.exists() &amp;&amp; folder.isDirectory()) {
-    def files = folder.listFiles({ file -&gt; file.name.endsWith(&quot;.json&quot;) } as FileFilter)
+    def files = folder.listFiles()?.findAll { it.name.endsWith(&quot;.json&quot;) }
     if (files) {
         def slurper = new JsonSlurper()
         def sites = []
@@ -104,8 +104,8 @@ return [&quot;No active sites found&quot;]
   <builders>
     <hudson.tasks.Shell>
       <command>ansible-playbook -u &quot;$ANSIBLE_USER&quot; --private-key &quot;$ANSIBLE_PVT_KEY&quot; --extra-vars &quot;commonName=${commonName} countryName=${countryName} localityName=${localityName} stateOrProvinceName=${stateOrProvinceName} organizationName=${organizationName} organizationalUnitName=${organizationalUnitName} emailAddress=${emailAddress} subjectAltName=${subjectAltName}&quot; /etc/ansible/playbooks/generate_csr.yml
-cat /site-data/csr-certs/${commonName}/${commonName}_$(date &apos;+%Y-%m-%d&apos;).csr
-ls -ltr /site-data/csr-certs/${commonName}/</command>
+cat /backups/csr-certs/${commonName}/${commonName}_$(date &apos;+%Y-%m-%d&apos;).csr
+ls -ltr /backups/csr-certs/${commonName}/</command>
       <configuredLocalRules/>
     </hudson.tasks.Shell>
   </builders>

@@ -5,16 +5,19 @@ record of - this is a working list, not an audit log.
 
 ## Now
 
-- [ ] ...
+- [ ] Run the end-to-end workflow to a passing result.
 
 ## Next
 
 - [ ] Switch the Front Door WAF policy from `Detection` to
       `Prevention` mode once traffic patterns are known.
 - [ ] Add a secret-rotation runbook for the MySQL admin password.
+- [ ] Copy existing sites to VMs added after the site was created.
 
 ## Done
 
+- [x] Fixed Jenkins jobs that did not load or could not reach the site
+      registry, and closed gaps in the deployment docs (2026-12-26)
 - [x] Added the owner-run end-to-end deployment workflow ([e2e.md](e2e.md)) and
       TLS for the MySQL tasks in `php_site_add.yml` and `site_remove.yml`
       (2026-12-26)

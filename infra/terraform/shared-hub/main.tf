@@ -213,7 +213,7 @@ resource "azurerm_linux_virtual_machine" "jumpbox" {
   name                = "vm-${var.project_name}-jumpbox"
   resource_group_name = local.hub_rg.name
   location            = local.hub_rg.location
-  size                = "Standard_B2s"
+  size                = var.jumpbox_size
   admin_username      = var.admin_username
   network_interface_ids = [
     azurerm_network_interface.jumpbox_nic.id,
@@ -240,6 +240,12 @@ resource "azurerm_linux_virtual_machine" "jumpbox" {
     sku       = "22_04-lts"
     version   = "latest"
   }
+
+  # The provisioning script mounts the backup share.
+  depends_on = [
+    azurerm_storage_share.nfs_backups,
+    azurerm_subnet_network_security_group_association.assoc,
+  ]
 
   user_data = base64encode(templatefile("${path.module}/jumpbox_provisioner.sh", {
     backup_nfs_host      = "${azurerm_storage_account.st_backups.name}.file.core.windows.net"

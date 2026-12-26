@@ -15,7 +15,7 @@
           <visibleItemCount>1</visibleItemCount>
           <script class="org.biouno.unochoice.model.GroovyScript">
             <secureScript plugin="script-security@1399.ve6a_66547f6e1">
-              <script>return[&apos;preproduction&apos;,&apos;production&apos;]</script>
+              <script>return[&apos;preproduction&apos;]</script>
               <sandbox>true</sandbox>
             </secureScript>
             <secureFallbackScript plugin="script-security@1399.ve6a_66547f6e1">

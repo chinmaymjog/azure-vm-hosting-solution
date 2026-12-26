@@ -5,31 +5,24 @@ This guide details the operational runbook of the shared web hosting architectur
 
 ---
 
-## 🏗️ 1. Web Server Provisioning & Environment Setup
+## 🏗️ 1. Web Server Setup
 
-Before adding individual hosting sites, the underlying Apache/PHP-FPM web server cluster must be configured and hardened.
+Deploy the platform and start Jenkins first
+([deployment guide](HOW_TO_GUIDE.md)). Then, under **Administrative_Tools**:
 
-### A. Run Server Configuration via Makefile
-From the root of the repository, execute the following command to run the Ansible provisioning playbook against the target web VMs:
-```bash
-# Installs Apache2, PHP-FPM, security modules, systemd configurations, and GID structures
-make jenkins-sync
-# Execute the "configure_web_server" Job in Jenkins to trigger the playbook
-```
-
-### B. What is Provisioned
-The Ansible playbook ([`server_web_configuration.yml`](infra/ansible/playbooks/server_web_configuration.yml)) establishes:
-* **Web Stack:** Apache2 (`mpm_event` mode) + PHP-FPM integration via `mod_fcgid` and `proxy_fcgi`.
-* **Security & Hardening:** Enforces TLS redirect rules, registers systemd template units for isolated multi-PHP environments, and locks down directory permissions.
-* **Shared Storage Structure:** Mounts and configures the shared website fileshare path under:
-  📁 `/websites/`
-* **Isolated Group Permissions:** Restricts access using the `web_users` system group and strict GID propagation rules on document roots.
+1. **configure_web_server** (tick `Confirmation`) runs
+   [server_web_configuration.yml](infra/ansible/playbooks/server_web_configuration.yml):
+   Apache with `rewrite`, `ssl`, `security2` and FastCGI proxy modules, the
+   `web_users` group, a default page and log rotation.
+2. **php_install** installs one PHP-FPM version. Run it once per version.
 
 ---
 
 ## 🚀 2. Onboarding New Sites
 
-Adding a new shared website provisions an isolated database, a dedicated database user, secure website directories, and a matching Apache Virtual Host configuration.
+`site_add` creates a site user, directories under `/websites`, an Apache virtual
+host and a record in `/backups/sites`. PHP sites also get a PHP-FPM pool, a MySQL
+database and user, and a `.env` file with the credentials.
 
 ### Method A: Using the Hosting Management Portal (Jenkins) — *Recommended*
 1. Open your browser and navigate to the portal:
@@ -39,28 +32,61 @@ Adding a new shared website provisions an isolated database, a dedicated databas
      ```
    * Open **[http://localhost:8080](http://localhost:8080)**
 2. Log in using your admin credentials.
-3. Under the **Hosting Management Portal** folder, select the **`site_add`** Job.
-4. Click **Build with Parameters** and input:
-   * **`site_url`**: The fully qualified domain of the site (e.g., `mysharedsite.com`).
-   * **`php_version`**: Select the targeted PHP runtime (e.g., `php8.1` or `php8.2`).
-5. Click **Build**. The pipeline will:
-   * Bootstrap the isolated MySQL Database on the Azure Database for MySQL Flexible Server.
-   * Generate secure system credentials and write them to the encrypted site register.
-   * Establish isolated website directories and deploy a default `index.php` welcome page.
-   * Deploy the Apache Virtual Host configuration and hot-reload Apache across the web VM cluster.
+3. Under **Hosting_Management_Portal**, open **site_add** and choose
+   **Build with Parameters**:
+   * **`site_url`**: the domain, such as `mysharedsite.com`.
+   * **`site_type`**: `php` or `html`.
+   * **`php_version`**: one of the installed versions (`NA` for HTML).
+4. Click **Build**. The welcome page is `web/index.html`.
 
-### Method B: Manual CLI Run (Ansible)
-If you need to trigger onboarding directly from the Jumpbox VM command line:
+### Method B: Ansible from the jumpbox
+
+The jumpbox does not keep the SSH key, so forward your agent to it:
+
 ```bash
-ansible-playbook -i /etc/ansible/hosts /etc/ansible/playbooks/php_site_add.yml \
-  --extra-vars "site_url=mysharedsite.com php_version=php8.1"
+ssh-add ssh-key && ssh -A azureuser@<JUMPBOX_IP>
+```
+
+```bash
+cd ~/infra/ansible && ansible-playbook -i hosts playbooks/php_site_add.yml \
+  --extra-vars "site_url=mysharedsite.com php_version=php8.3"
 ```
 
 ---
 
-## 🔒 3. Secure Verification & Access Testing
+## 🧰 Other jobs
 
-Because Azure Front Door (AFD) requires DNS TXT validation before routing custom domains, you can verify your sites instantly using **Direct-to-Load-Balancer Routing**.
+All jobs run when you start them; none is scheduled.
+
+| Job | Folder | What it does |
+| --- | --- | --- |
+| `ping_test` | Administrative_Tools | Checks Ansible can reach the web VMs |
+| `site_remove` | Administrative_Tools | Deletes the site's configuration, user, database and record. Files under `/websites` stay |
+| `backup_databases` | Administrative_Tools | Dumps every database to `/backups/shrdhosting/preproduction/database_backup` |
+| `backup_apache_config` | Administrative_Tools | Archives Apache and PHP-FPM settings from each web VM |
+| `backup_site_config` | Administrative_Tools | Archives `.env`, `.htaccess` and `wp-config.php` files |
+| `site_list` | Hosting_Management_Portal | Shows the site records |
+| `site_disable`, `site_enable` | Hosting_Management_Portal | Takes a site offline and back |
+| `db_dump` | Hosting_Management_Portal | Dumps one PHP site's database |
+| `http_auth_add` | Hosting_Management_Portal | Creates HTTP basic auth credentials, stored in the site record. Then run `http_auth_enable` |
+| `http_auth_enable`, `http_auth_disable` | Hosting_Management_Portal | Turns basic auth on or off |
+| `generate_csr` | Hosting_Management_Portal | Creates a private key and CSR in `/backups/csr-certs/<domain>` |
+| `generate_pfx` | Hosting_Management_Portal | Bundles the issued certificate and CA chain with the key into a `.pfx` |
+
+The `.pfx` is not uploaded anywhere. Import it into Key Vault or Front Door
+yourself.
+
+---
+
+## 🔒 3. Verification
+
+A Front Door custom domain needs DNS validation, so test new sites against the
+load balancer first. It accepts direct requests only from the public IP that ran
+Terraform:
+
+```bash
+terraform -chdir=infra/terraform/platform output -raw lb_public_ip
+```
 
 ### ⚡ 1. Rapid Command Line Verification (cURL)
 To bypass Front Door and test the raw Apache Virtual Host matching immediately, send a request directly to the **Public Load Balancer IP** while overriding the HTTP `Host` header:
@@ -72,14 +98,14 @@ curl -i -H "Host: <your-new-site-url>" http://<LOAD_BALANCER_PUBLIC_IP>
 ```bash
 curl -i -H "Host: mysharedsite.com" http://<LOAD_BALANCER_PUBLIC_IP>
 ```
-*(If successful, you will receive an HTTP `200 OK` response with the custom HTML signature containing your site slug and PHP version!)*
+A working site returns `200 OK` with the welcome page, or your own code.
 
 ---
 
 ### 🖥️ 2. Full Browser Validation (Local Hostfile Override)
 To access and test your shared website interactively in a web browser without buying a domain or configuring DNS records:
 
-1. **Open your local Mac hostfile with administrative privileges:**
+1. **Open your hosts file with administrative privileges (macOS or Linux):**
    ```bash
    sudo nano /etc/hosts
    ```

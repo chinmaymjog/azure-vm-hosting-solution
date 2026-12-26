@@ -15,8 +15,10 @@ the diagram in `README.md`.
 3. `make infra-init`/`make infra-deploy` provisions the Spoke: VNet,
    Front Door + WAF, Load Balancer, web VM fleet, MySQL Flexible
    Server, and website storage - peered back to the Hub.
-4. `make jenkins-sync`/`make jenkins-up` syncs Ansible playbooks to
-   the Jumpbox and starts the Jenkins management portal there.
+4. `make jenkins-sync`/`make jenkins-up` generates the inventory, syncs
+   Ansible playbooks to the Jumpbox and starts the Jenkins management portal
+   there. Jenkins mounts the Hub's `/backups` share and listens on localhost
+   only.
 5. Sites are onboarded through Jenkins jobs (or a direct Ansible CLI
    run), which write Apache/PHP-FPM vhosts and a JSON site record to
    the shared `/backups/sites` registry.
@@ -53,11 +55,12 @@ platform in a disposable environment.
   behind one authenticated UI instead of ad hoc SSH sessions.
   **Revisit if:** The team outgrows a single Jumpbox-hosted Jenkins
   instance.
-- **Decision:** All secrets (DB password, SSH private key) live in
-  Azure Key Vault, fetched at provision time via the Jumpbox's
-  User-Assigned Managed Identity - never stored on disk or in Git.
-  **Why:** Zero-trust goal for the platform; a leaked repo or laptop
-  should not leak credentials.
+- **Decision:** The DB admin password and SSH private key live in
+  Azure Key Vault. Playbooks read the password at run time with the
+  Jumpbox's User-Assigned Managed Identity. Nothing is stored in Git.
+  Both values are also in the Terraform state, and each PHP site keeps its
+  own database password in a `.env` file.
+  **Why:** A leaked repo should not leak credentials.
   **Revisit if:** Never, without a strong replacement in place first.
 
 ## Known Risks / Rough Edges
@@ -69,8 +72,9 @@ platform in a disposable environment.
   machine running Terraform and rejects wildcards (`*`, `0.0.0.0/0`).
   Set it to a fixed IP/CIDR if you SSH from elsewhere; key-only auth +
   Fail2Ban still apply on top.
-- The Azure Front Door WAF policy ships in `Detection` mode, not
-  `Prevention` - it logs threats but does not block them by default.
+- The Azure Front Door WAF policy ships in `Detection` mode with no rules
+  (managed rule sets need the Premium SKU), so it protects nothing by default.
+- Sites are configured per VM; a VM added later does not get existing sites.
 - No secret-rotation automation - Key Vault versioning exists, but
   rotating the MySQL admin password still requires a manual
   `terraform apply` with a new `random_password`.

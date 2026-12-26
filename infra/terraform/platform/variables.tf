@@ -122,26 +122,3 @@ variable "hub_address_space" {
   type        = list(string)
   default     = ["10.10.0.0/16"]
 }
-
-variable "my_ip" {
-  description = "Your Home/Office IP for restricted Jumpbox access (e.g. 1.2.3.4). Defaults to the public IP of the machine running Terraform."
-  type        = string
-  default     = null
-
-  validation {
-    condition     = var.my_ip == null || !contains(["*", "0.0.0.0/0", "Internet", "Any"], var.my_ip)
-    error_message = "my_ip must be a specific IP or CIDR, not a wildcard such as \"*\" or \"0.0.0.0/0\"."
-  }
-}
-
-variable "jumpbox_size" {
-  description = "Size of the Jumpbox/Ansible VM"
-  type        = string
-  default     = "Standard_B1s"
-}
-
-variable "backup_nfs_host" {
-  description = "The FQDN of the shared Hub backup storage account"
-  type        = string
-  default     = "stsharedbackupshub.file.core.windows.net"
-}

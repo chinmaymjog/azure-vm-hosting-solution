@@ -27,7 +27,7 @@
               <script>
 def folder = new File(&quot;/backups/sites&quot;)
 if (folder.exists() &amp;&amp; folder.isDirectory()) {
-    def files = folder.listFiles({ file -&gt; file.name.endsWith(&quot;.json&quot;) } as FileFilter)
+    def files = folder.listFiles()?.findAll { it.name.endsWith(&quot;.json&quot;) }
     if (files) {
         return files.collect { it.name.minus(&quot;.json&quot;) }.sort()
     }
@@ -42,7 +42,7 @@ return [&quot;No active sites found&quot;]
             </secureFallbackScript>
           </script>
           <projectName>site_remove</projectName>
-          <projectFullName>Admin_Tools/site_remove</projectFullName>
+          <projectFullName>Administrative_Tools/site_remove</projectFullName>
           <choiceType>PT_SINGLE_SELECT</choiceType>
           <filterable>true</filterable>
           <filterLength>1</filterLength>
@@ -53,7 +53,7 @@ return [&quot;No active sites found&quot;]
           <visibleItemCount>1</visibleItemCount>
           <script class="org.biouno.unochoice.model.GroovyScript">
             <secureScript plugin="script-security@1385.v7d2d9ec4d909">
-              <script>return[&apos;preproduction&apos;, &apos;production&apos;]</script>
+              <script>return[&apos;preproduction&apos;]</script>
               <sandbox>true</sandbox>
             </secureScript>
             <secureFallbackScript plugin="script-security@1385.v7d2d9ec4d909">
@@ -62,26 +62,7 @@ return [&quot;No active sites found&quot;]
             </secureFallbackScript>
           </script>
           <projectName>site_remove</projectName>
-          <projectFullName>Admin_Tools/site_remove</projectFullName>
-          <choiceType>PT_SINGLE_SELECT</choiceType>
-          <filterable>false</filterable>
-          <filterLength>1</filterLength>
-        <org.biouno.unochoice.ChoiceParameter plugin="uno-choice@2.8.8">
-          <name>web_environment</name>
-          <randomName>choice-parameter-109883846587175</randomName>
-          <visibleItemCount>1</visibleItemCount>
-          <script class="org.biouno.unochoice.model.GroovyScript">
-            <secureScript plugin="script-security@1385.v7d2d9ec4d909">
-              <script>return[&apos;preproduction&apos;, &apos;production&apos;]</script>
-              <sandbox>true</sandbox>
-            </secureScript>
-            <secureFallbackScript plugin="script-security@1385.v7d2d9ec4d909">
-              <script></script>
-              <sandbox>true</sandbox>
-            </secureFallbackScript>
-          </script>
-          <projectName>site_remove</projectName>
-          <projectFullName>Admin_Tools/site_remove</projectFullName>
+          <projectFullName>Administrative_Tools/site_remove</projectFullName>
           <choiceType>PT_SINGLE_SELECT</choiceType>
           <filterable>false</filterable>
           <filterLength>1</filterLength>

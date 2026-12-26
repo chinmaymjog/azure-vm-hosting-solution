@@ -20,7 +20,7 @@
 import groovy.json.JsonSlurper
 def folder = new File(&quot;/backups/sites&quot;)
 if (folder.exists() &amp;&amp; folder.isDirectory()) {
-    def files = folder.listFiles({ file -&gt; file.name.endsWith(&quot;.json&quot;) } as FileFilter)
+    def files = folder.listFiles()?.findAll { it.name.endsWith(&quot;.json&quot;) }
     if (files) {
         def slurper = new JsonSlurper()
         def sites = []
@@ -58,7 +58,7 @@ return [&quot;No active sites found&quot;]
             <secureScript plugin="script-security@1399.ve6a_66547f6e1">
               <script>import java.io.File
 
-def csrBasePath = &quot;/site-data/csr-certs&quot;
+def csrBasePath = &quot;/backups/csr-certs&quot;
 
 if (!commonName?.trim()) {
     return [&quot;Select commonName first&quot;]
@@ -94,7 +94,7 @@ if (keys.isEmpty()) {
 keys.add(0, &quot;Select a private key...&quot;)
 return keys
 </script>
-              <sandbox>false</sandbox>
+              <sandbox>true</sandbox>
             </secureScript>
             <secureFallbackScript plugin="script-security@1399.ve6a_66547f6e1">
               <script></script>
@@ -117,18 +117,6 @@ return keys
           <name>CERT_PATH/ca.pem</name>
           <description>Upload CA Bundle certificate in .pem format </description>
         </hudson.model.FileParameterDefinition>
-        <hudson.model.ChoiceParameterDefinition>
-          <name>azure_keyvault_uri</name>
-          <description>Select Azure Key Vault to upload PFX certificate</description>
-          <choices class="java.util.Arrays$ArrayList">
-            <a class="string-array">
-              <string>example-certificates</string>
-              <string>kv-example-hub</string>
-              <string>kv-platform-hub-we-01</string>
-              <string>kv-example-dev</string>
-            </a>
-          </choices>
-        </hudson.model.ChoiceParameterDefinition>
       </parameterDefinitions>
     </hudson.model.ParametersDefinitionProperty>
   </properties>
@@ -142,10 +130,9 @@ return keys
   <builders>
     <hudson.tasks.Shell>
       <command>csrDate=$(echo ${private_key_file} | sed -E &apos;s/.*_([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/&apos;)
-azure_keyvault_cert_name=$(echo ${commonName} | tr . -)
-cp CERT_PATH/crt.pem /site-data/csr-certs/${commonName}/${commonName}_${csrDate}.crt.pem
-cp CERT_PATH/ca.pem /site-data/csr-certs/${commonName}/${commonName}_${csrDate}.ca.pem
-ansible-playbook -u &quot;$ANSIBLE_USER&quot; --private-key &quot;$ANSIBLE_PVT_KEY&quot; --extra-vars &quot;commonName=${commonName} csrDate=${csrDate} private_key_file=${private_key_file} azure_keyvault_cert_name=${azure_keyvault_cert_name} azure_keyvault_uri=${azure_keyvault_uri}&quot; /etc/ansible/playbooks/generate_pfx.yml
+cp CERT_PATH/crt.pem /backups/csr-certs/${commonName}/${commonName}_${csrDate}.crt.pem
+cp CERT_PATH/ca.pem /backups/csr-certs/${commonName}/${commonName}_${csrDate}.ca.pem
+ansible-playbook -u &quot;$ANSIBLE_USER&quot; --private-key &quot;$ANSIBLE_PVT_KEY&quot; --extra-vars &quot;commonName=${commonName} csrDate=${csrDate} private_key_file=${private_key_file}&quot; /etc/ansible/playbooks/generate_pfx.yml
 </command>
       <configuredLocalRules/>
     </hudson.tasks.Shell>

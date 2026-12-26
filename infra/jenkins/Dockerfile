@@ -16,7 +16,7 @@ USER root
 
 RUN apt-get update && \
     apt-get upgrade -y && \
-    apt-get install -y ansible sshpass python3-pymysql && \
+    apt-get install -y ansible sshpass python3-pymysql default-mysql-client && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy the real jobs into the Jenkins reference directory so they get initialized with proper permissions

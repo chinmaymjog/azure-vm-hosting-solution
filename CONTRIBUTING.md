@@ -15,7 +15,7 @@ Use this repository to evolve the hardened Azure shared hosting platform while k
 - Terraform lives in `infra/terraform/shared-hub` (management Hub) and `infra/terraform/platform` (spoke). Keep new resources in the layer they belong to - don't reach across the Hub/Spoke boundary except through the documented data-source discovery pattern (tag-based lookups, e.g. `data.azurerm_resources` with `required_tags`).
 - Ansible playbooks live in `infra/ansible/playbooks`; keep them idempotent (running twice changes nothing).
 - Jenkins job definitions live in `infra/jenkins/jobs` as Jenkins Job DSL/config XML - keep new jobs under the existing `Administrative_Tools` or `Hosting_Management_Portal` folders.
-- No hardcoded secrets or passwords in `.tf`, `.tfvars`, or playbook files - secrets flow through Azure Key Vault and local `.env`/`make secrets` only.
+- No hardcoded secrets or passwords in `.tf`, `.tfvars`, or playbook files - secrets flow through Azure Key Vault and local `.env` only.
 
 ## Guardrails
 
