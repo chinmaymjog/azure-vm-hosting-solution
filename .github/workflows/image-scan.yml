@@ -3,12 +3,10 @@ name: Image scan
 # Builds the Jenkins jumpbox image and scans it with Trivy for known
 # vulnerabilities. Fails on fixable HIGH/CRITICAL OS-package findings; library findings from
 # the upstream image are reported only. Unfixed ones are ignored. Also runs weekly because new CVEs are disclosed against unchanged
-# images. Not a required check: it is path-filtered on PRs.
+# images. Runs on every
+# PR so it can be a required check.
 on:
   pull_request:
-    paths:
-      - infra/jenkins/**
-      - .github/workflows/image-scan.yml
   push:
     branches: [main]
   schedule:
