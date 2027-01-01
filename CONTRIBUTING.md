@@ -48,10 +48,6 @@ AI tools are welcome, with these rules:
 - Never paste credentials, state files, database dumps or tenant data into AI tools, issues or PRs.
 - Low-effort, bulk or off-topic AI-generated PRs and issues may be closed without review.
 
-## Maintainer Automation
-
-The Claude agent GitHub workflow is restricted to the repository owner and has no Azure credentials. Agent-authored PRs get the same review and CI requirements as any other PR and are never auto-merged.
-
 ## Security Issues
 
 See [SECURITY.md](SECURITY.md); do not file them as public issues.
