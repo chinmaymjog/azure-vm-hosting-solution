@@ -76,11 +76,7 @@ The hosting environment is organized into modular infrastructure blocks:
 | **CI/CD & Portal** | Jenkins (Dockerized) | Web-based management portal running on the Jumpbox VM |
 
 `main` deploys a single environment on Azure Files Premium NFS to keep
-first-deploy cost and quota barriers low. Want Azure NetApp Files'
-sub-millisecond latency, or a preprod+prod split? Check out the
-[`advanced` branch](https://github.com/chinmaymjog/azure-vm-hosting-solution/tree/advanced)
-- the same platform with both, plus the Terraform workspaces to manage
-them.
+first-deploy cost and quota barriers low.
 
 ---
 
