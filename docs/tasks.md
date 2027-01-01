@@ -24,7 +24,7 @@ record of - this is a working list, not an audit log.
       (2026-12-26)
 - [x] Swapped Azure NetApp Files for Azure Files Premium NFS and
       dropped the preprod/prod split on `main` for a cheaper, faster
-      first deploy - full setup stays on `advanced` (2026-09-15)
+      first deploy (2026-09-15)
 - [x] Fixed the Load Balancer backend pool association hardcoding
       `count = 2` instead of `var.vm_count`, silently dropping VMs
       from traffic when `vm_count != 2` (2026-09-15)

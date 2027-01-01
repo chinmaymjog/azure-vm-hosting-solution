@@ -33,16 +33,14 @@ the diagram in `README.md`.
   the cost. The repo's own ADR history already called this out as a
   valid fallback.
   **Revisit if:** Sites need NetApp's sub-millisecond latency at real
-  production scale - the `advanced` branch keeps NetApp Files for
-  that case.
+  production scale.
 
 - **Decision:** `main` deploys a single environment instead of a
   preprod/prod split.
   **Why:** Two full spoke environments double the VM/database/storage
   cost for someone just trying the repo out.
   **Revisit if:** You need a staging environment before promoting
-  changes - the `advanced` branch keeps the preprod/prod Terraform
-  workspaces for that.
+  changes.
 - **Decision:** Jenkins (Dockerized, on the Jumpbox) is the
   administration portal for site onboarding and backups, with a
   documented Ansible CLI fallback.

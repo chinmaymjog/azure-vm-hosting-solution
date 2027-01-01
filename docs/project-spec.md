@@ -40,9 +40,8 @@ automates all of it with Terraform, Ansible, and a Jenkins portal.
 
 - Real Azure cost from day one - Front Door, a Jumpbox, MySQL Flexible
   Server, and Premium Azure Files NFS are all billed resources. See
-  `docs/architecture.md` for how `main` keeps this as low as
-  practical; the `advanced` branch trades cost for Azure NetApp Files
-  and a preprod+prod split.
+  `docs/architecture.md` for how the cost is kept as low as
+  practical.
 - Management network breach - mitigated with Fail2Ban, disabled root
   login, and NSG rules restricting SSH to the Hub.
 - Secret rotation failures - mitigated with Key Vault versioning and
